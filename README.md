@@ -4,6 +4,8 @@ A responsive e-commerce product detail page built with **React 18, TypeScript, T
 
 The project focuses on a clean component architecture, responsive UI, product variant selection, inventory handling, and cart functionality.
 
+Live demo:- [easyorders-frontend-engineering-tas](https://easyorders-frontend-engineering-tas.vercel.app/)
+
 ## Getting Started
 
 ### Prerequisites
