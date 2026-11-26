@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "https://api.easy-orders.net/api/$1"
+    }
+  ]
+}
