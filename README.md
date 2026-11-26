@@ -1,10 +1,17 @@
-# Product Detail Page
+# E-commerce Product Detail Page
 
-Responsive e-commerce product detail page built with React 18, TypeScript, Tailwind CSS, Zustand + Immer, and TanStack Query against the EasyOrders product API.
+A responsive e-commerce product detail page built with **React 18, TypeScript, Tailwind CSS, Zustand, Immer, and TanStack Query**, integrated with the EasyOrders Product API.
+
+The project focuses on a clean component architecture, responsive UI, product variant selection, inventory handling, and cart functionality.
 
 ## Getting Started
 
-Requires Node 20+.
+### Prerequisites
+
+- Node.js 20+
+- npm
+
+### Installation
 
 ```bash
 npm install
@@ -12,73 +19,131 @@ cp .env.example .env
 npm run dev
 ```
 
-App runs at `http://localhost:5173`. Vite proxies `/api` to `https://api.easy-orders.net` in development so there are no CORS issues locally.
+The application will be available at:
 
-### Scripts
+[http://localhost:5173](http://localhost:5173)
 
-- `npm run dev` - start dev server
-- `npm run build` - type-check and build `dist/`
-- `npm run preview` - preview production build
-- `npm run typecheck` - run `tsc --noEmit`
-- `npm run lint` - run ESLint
-- `npm run format` - format `src/` with Prettier
+During development, Vite proxies `/api` requests to `https://api.easy-orders.net` to avoid CORS issues.
 
-### Environment Variables
+## Available Scripts
+
+| Command | Description |
+|---|---|
+| `npm run dev` | Start the development server |
+| `npm run build` | Type-check and build the production bundle |
+| `npm run preview` | Preview the production build |
+| `npm run typecheck` | Run TypeScript checks |
+| `npm run lint` | Run ESLint |
+| `npm run format` | Format source files with Prettier |
+
+## Environment Variables
 
 | Variable | Default | Description |
-| --- | --- | --- |
-| `VITE_API_BASE_URL` | `/api/v1` | API base URL (set to `https://api.easy-orders.net/api/v1` for production builds) |
-| `VITE_STORE_THEME` | `clear-theme` | Store theme segment in `/products/slug/:theme/:slug` |
+|---|---|---|
+| `VITE_API_BASE_URL` | `/api/v1` | API base URL |
+| `VITE_STORE_THEME` | `clear-theme` | Store theme segment |
 | `VITE_PRODUCT_SLUG` | `Sneakers12` | Default product slug |
-| `VITE_CURRENCY` | `EGP` | Fallback currency code when `product.custom_currency` is empty |
+| `VITE_CURRENCY` | `EGP` | Fallback currency when `product.custom_currency` is empty |
+
+For production, set:
+
+```env
+VITE_API_BASE_URL=https://api.easy-orders.net/api/v1
+```
 
 ## Project Structure
 
-```
+```text
 src/
-  api/          fetchProduct client & useProduct React Query hook
-  store/        cartStore (persisted) and uiStore (drawer, toast, wishlist)
-  lib/          variant matching, pricing/stock helpers, formatting, html sanitizing
-  types/        Product, variation, variant, and review TypeScript types
-  components/
-    layout/     AnnouncementBar, Header, Breadcrumbs, Footer
-    product/    ProductPage, ImageGallery, ProductInfo, VariationSelector, Description
-    cart/       CartButton, CartDrawer, CartItemRow
-    sections/   RelatedProducts, ReviewsSection, ReviewSummaryCard
-    ui/         Icons, QuantityStepper, Rating, InfoDialog, Toast, StateScreens
+├── api/          # API client and React Query hooks
+├── store/        # Zustand cart and UI stores
+├── lib/          # Shared utilities and business logic
+├── types/        # TypeScript interfaces and types
+└── components/
+    ├── layout/   # Header, footer, breadcrumbs, announcement bar
+    ├── product/  # Product details, gallery, variants, description
+    ├── cart/     # Cart button, drawer, and cart items
+    ├── sections/ # Related products and reviews
+    └── ui/       # Reusable UI components
 ```
 
-## Architecture Notes
+## Technical Implementation
 
 ### State Management
 
-`src/store/cartStore.ts` uses Zustand with `persist` and `immer`:
+The application uses Zustand with Immer for predictable and maintainable state management.
 
-- Cart lines are keyed by `variant.id` (falling back to `product.id` when a product has no variants).
-- Adding an existing line increments its quantity (clamped to `maxQuantity`) and refreshes pricing/stock info.
-- Only `items` is persisted to `localStorage` under `product-page-cart` (version `1`).
-- Computed selectors (`selectItemCount`, `selectSubtotal`, `selectSavings`, `selectQuantityForKey`) are exported as pure functions.
+**Cart Store (`cartStore.ts`)**
+- Persists cart items in `localStorage` using Zustand Persist.
+- Uses `variant.id` as the cart item identifier, falling back to `product.id` when no variants exist.
+- Increments quantities when adding an existing item.
+- Prevents quantities from exceeding available stock.
+- Exposes reusable selectors for item count, subtotal, savings, and item quantities.
 
-`src/store/uiStore.ts` handles transient UI state (cart drawer visibility, toast notifications, wishlist toggle) without persistence.
+**UI Store (`uiStore.ts`)**
 
-### Variants & Pricing
+Manages transient interface state, including:
+- Cart drawer visibility.
+- Toast notifications.
+- Wishlist interactions.
 
-Variant selection logic lives in `src/lib/variants.ts`:
+### Product Variants & Pricing
 
-- `isOptionAvailable` checks whether an option forms at least one orderable combination with the rest of the current selection.
-- `selectOption` updates a single option and clears incompatible selections in other variations.
-- `getPricing` prefers `variant.sale_price` when > 0, and falls back to `product.sale_price` when the variant matches the base price.
+Variant selection logic is centralized in `src/lib/variants.ts`.
+
+- Checks whether individual options are available based on valid product combinations.
+- Clears incompatible selections when another option changes.
+- Supports variant-specific sale pricing.
+- Falls back to product-level pricing when appropriate.
 
 ### API Integration
 
-`fetchProduct` hits `GET {base}/products/slug/{theme}/{slug}?join=reviews` and normalizes optional arrays so components receive predictable shapes. Rich-text product descriptions are sanitized with DOMPurify before rendering.
+Product data is retrieved through:
 
-Since the EasyOrders product endpoint doesn't return related products (and `reviews` may be empty depending on the product), `ReviewsSection` falls back to sample reviews when `product.reviews` is empty and `RelatedProducts` renders placeholder cards using available product/category images.
+```http
+GET /products/slug/{theme}/{slug}?join=reviews
+```
 
-## Build & Deploy
+TanStack Query handles server-state management and caching.
+
+The API client normalizes optional arrays to provide predictable data structures across components.
+
+Product descriptions are sanitized using DOMPurify before rendering.
+
+### Reviews & Related Products
+
+The EasyOrders product endpoint does not provide related products directly, and reviews may be empty depending on the product.
+
+To handle these cases:
+- Reviews use sample fallback data when the API returns no reviews.
+- Related products display placeholder cards using available product or category images.
+
+## Build & Deployment
+
+Create a production build:
 
 ```bash
 VITE_API_BASE_URL=https://api.easy-orders.net/api/v1 npm run build
 ```
 
-Deploy the generated `dist/` directory to any static host (Vercel, Netlify, Cloudflare Pages, etc.). If you keep `VITE_API_BASE_URL=/api/v1`, configure a host rewrite from `/api/*` to `https://api.easy-orders.net/api/*`.
+The production files will be generated inside:
+
+```text
+dist/
+```
+
+The application can be deployed to static hosting platforms such as:
+
+- Vercel
+- Netlify
+- Cloudflare Pages
+
+If using `/api/v1` as the API base URL in production, configure a rewrite from `/api/*` to `https://api.easy-orders.net/api/*`.
+
+## Development Note
+
+Due to the limited time available for this assessment, I wasn't able to implement and polish every requirement to the level I originally intended.
+
+I prioritized the core functionality, application structure, state management, API integration, and maintainability. Some areas, particularly fallback content for reviews and related products, remain simplified and could be extended further.
+
+Thank you for reviewing my work. I would be happy to discuss the implementation, architectural decisions, and potential improvements.
